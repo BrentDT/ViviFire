@@ -20,7 +20,7 @@
 <li><a rel="parent" href="Declared_Elements.html">Declared Elements</a></li>
 </ul>
 </nav>
-<main id="stub">
+<main>
 <h1 id="top">Declared Element Names</h1>
 <p>All declared elements have a name, also known as an <dfn>identifier</dfn>, which your code uses to refer to them.</p>
 <h2>You must know</h2>
@@ -34,7 +34,14 @@
 <h3>Length of names</h3>
 <p>TODO</p>
 <h2>Letter case of names</h2>
-<p>TODO</p>
+<p>For element names, ViviFire distinguishes between upppercase and lowercase.
+The compiler identifies two names as different if they have different letter cases.
+For example, <code>ABC</code> and <code>abc</code> refer to different declared elements.</p>
+<p class="note">Note:
+ViviFire keywords ignore letter case.
+For example, <code class="kw">END</code> and <code class="kw">end</code> are the same keyword.
+If you must use a keyword as an element name, write it between backticks, for example, <code>`End`</code>.
+See <a href="Keywords_as_Element_Names.html">Keywords as Element Names</a> for more information.</p>
 <h2>Names and cultures</h2>
 <p>TODO</p>
 </main>

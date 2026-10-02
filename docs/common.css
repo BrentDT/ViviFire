@@ -225,7 +225,7 @@ code.IPA {
 	font-family: "DejaVu Sans", "Lucida Sans Unicode", Gentium;
 	font-size: inherit;
 }
-/* Stubs - updated 2025/09/21 */
+/* Stubs - updated 2026-10-01 */
 /* Find on Windows:
 	(For /F %f In ('FindStr /M "\<id=.stub\>" *.html') Do @Echo a[href^^^^="%~nf."],) | Clip
 */
@@ -241,7 +241,6 @@ a[href^="Converting_Between_Strings_Other_Data_Types."],
 a[href^="Covariance_and_Contravariance."],
 a[href^="Data_Types_of_Operator_Results."],
 a[href^="Declaration_Contexts_and_Default_Access_Levels."],
-a[href^="Declared_Element_Names."],
 a[href^="Does_Clause_Traits."],
 a[href^="Effects_of_Culture_on_Strings."],
 a[href^="Events."],
