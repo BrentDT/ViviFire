@@ -1,0 +1,7 @@
+' Part of the ViviFire test suite.
+x = if
+x = if c
+x = if c then
+x = if c then t
+x = if c then t else f
+

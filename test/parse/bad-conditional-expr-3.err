@@ -1,0 +1,1 @@
+-- line 2 col 11: invalid EnclosedExpression-- line 3 col 13: semicolon expected-- line 4 col 14: invalid EnclosedExpression-- line 5 col 5: More left parentheses than right-- line 6 col 16: right_paren expected-- line 7 col 16: right_paren expected-- 6 errors

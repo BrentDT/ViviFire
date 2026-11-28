@@ -1649,8 +1649,13 @@ ConcatenationExpression (. ID(L"Concatenation", EXPR) .)
 ConditionalExpression (. ID(L"Conditional", EXPR) .)
 =
 	"If" EnclosedExpression
-	"Then" EnclosedExpression
-	"Else" EnclosedExpression
+	(
+		"Then" EnclosedExpression
+		"Else" EnclosedExpression
+	|
+		";" EnclosedExpression
+		";" EnclosedExpression
+	)
 .
 ConstantValueError (. ID(L"ConstantValueError", STMT) .)
 =

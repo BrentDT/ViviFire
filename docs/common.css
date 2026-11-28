@@ -214,13 +214,13 @@ kbd kbd { /* Made to look like keys */
 	padding: 0.02em 0.04em 0;
 	border: 0.02em solid black;
 }
-/* .screen-reader {
+.sr-only {
 	position: absolute;
 	left: -9999px;
 	top: -9999px;
 	width: 1px;
 	height: 1px;
-} */
+}
 code.IPA {
 	font-family: "DejaVu Sans", "Lucida Sans Unicode", Gentium;
 	font-size: inherit;

@@ -148,8 +148,15 @@ End&#10;</code></pre>
 </section>
 <section aria-labelledby="If">
 <h3 id="If" translate="no">If</h3>
-<p>Applicable to: <a href="Const_If_Else_Statement.html">Const If&hellip;Else Statement</a>, <a href="If_Then_Else_Statement.html">If&hellip;Else Statement</a>.</p>
-<h4><code>@Option If Then</code></h4>
+<p>Applicable to:</p>
+<ol>
+<li><a href="Const_If_Else_Statement.html">Const If&hellip;Else Statement</a>, <a href="If_Then_Else_Statement.html">If&hellip;Else Statement</a>.</li>
+<li><a href="Conditional_Operator.html">Conditional Operator</a></li>
+</ol>
+<h4>
+	<code>@Option If Then</code>&nbsp;<sup aria-hidden="true">1</sup>
+	<span class="sr-only">(applicable to: Const If&hellip;Else, If&hellip;Else)</span>
+</h4>
 <p>You must write <code class="kw">Then</code> with all statements of the type <code class="kw">If&hellip;Else</code>.
 For example:</p>
 <div class="language-vivifire listing">
@@ -159,7 +166,10 @@ Else If condition2 Then
   ' ...
 End&#10;</code></pre>
 </div>
-<h4><code>@Option If [ No Then ]</code></h4>
+<h4>
+	<code>@Option If [ No Then ]</code>&nbsp;<sup aria-hidden="true">1</sup>
+	<span class="sr-only">(applicable to: Const If&hellip;Else, If&hellip;Else)</span>
+</h4>
 <p>You must not write <code class="kw">Then</code> with the block construct of the statement <code class="kw">If&hellip;Else</code>.
 For example:</p>
 <div class="language-vivifire listing">
@@ -169,10 +179,31 @@ Else If condition2
   ' ...
 End&#10;</code></pre>
 </div>
-<h4><code>@Option If End</code></h4>
+<h4>
+	<code>@Option If End</code>&nbsp;<sup aria-hidden="true">1</sup>
+	<span class="sr-only">(applicable to: Const If&hellip;Else, If&hellip;Else)</span>
+</h4>
 <p>You must complete statements of the type <code class="kw">If&hellip;Else</code> with <code class="kw">End</code> or <code class="kw">End If</code>.
 If you use &ldquo;<code>@Option End Block</code>&rdquo;, you must write <code class="kw">End If</code>.
 Thus, use of the one-line construct becomes an error.</p>
+<h4>
+	<code>@Option If Ternary Then [ Else ]</code>&nbsp;<sup aria-hidden="true">2</sup>
+	<span class="sr-only">(applicable to: Conditional Operator)</span>
+</h4>
+<p>You must write the keywords <code class="kw">Then</code> and <code class="kw">Else</code> for all conditional expressions.
+For example:</p>
+<div class="language-vivifire listing">
+<pre><code>stage = (If age &gt;= 18 Then "adult" Else "minor")&#10;</code></pre>
+</div>
+<h4>
+	<code>@Option If Ternary Semicolons</code>&nbsp;<sup aria-hidden="true">2</sup>
+	<span class="sr-only">(applicable to: Conditional Operator)</span>
+</h4>
+<p>You must write semicolons between the sub-expressions of all conditional expressions.
+For example:</p>
+<div class="language-vivifire listing">
+<pre><code>stage = (If age &gt;= 18; "adult"; "minor")&#10;</code></pre>
+</div>
 </section>
 <section aria-labelledby="Last">
 <h3 id="Last" translate="no">Last</h3>

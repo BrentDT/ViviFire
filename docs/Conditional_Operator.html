@@ -22,10 +22,13 @@
 </nav>
 <main>
 <h1 id="top">Conditional Operator</h1>
-<p>Selects one of two expressions to calculate because of a condition.</p>
+<p>Calculates one of two expressions when a condition is true, and the other expression when the condition is false.
+Other programming languages can call this operator the &ldquo;ternary operator&rdquo;.</p>
 <h2>Syntax</h2>
 <div class="language-vivifire syntax">
 <pre><code>( If condition Then true_result Else false_result )&#10;</code></pre>
+<div>or</div>
+<pre><code>( If condition ; true_result ; false_result )&#10;</code></pre>
 </div>
 <h2>Parts</h2>
 <dl class="parts">
@@ -41,17 +44,26 @@ When <code class="id">condition</code> is false, it becomes the result of the co
 <h2>Instructions</h2>
 <p>The conditional operator has a syntax almost the same as the statement <code class="kw">If&hellip;Else</code>.
 But the operator evaluates expressions, not statements.
-And parentheses (<code class="op">( )</code>) at the start and end are mandatory.</p>
+Parentheses (<code class="op">( )</code>) at the start and end of the expression are mandatory.</p>
 <p>When <code class="id">condition</code> is true, <code class="id">true_result</code> evaluates and its value becomes the result of the operation.
 Thus <code class="id">false_result</code> does not evaluate.</p>
 <p>But when <code class="id">condition</code> is false, <code class="id">false_result</code> evaluates and its value becomes the result of the operation.
 Thus <code class="id">true_result</code> does not evaluate.</p>
-<p>Usually, <code class="id">true_result</code> and <code class="id">false_result</code> must be compatible data types.
+<p>There are two syntaxes available.
+One syntax uses three keywords:
+<span class="kws"><code>If</code>, <code>Then</code>, and <code>Else</code></span>.
+The alternative syntax uses one keyword (<code class="kw">If</code>) and replaces <code class="kw">Then</code> and <code class="kw">Else</code> with semicolons (<code class="op">;</code>).
+You cannot mix together keywords and semicolons in one expression.</p>
+<p>You can select which syntax is permitted by your project.
+<code>@Option If Ternary Then</code> or <code>@Option Ternary Then Else</code> lets you use the syntax with keywords only.
+And <code>@Option Ternary Semicolons</code> lets you use the syntax with semicolons only.
+For more information, see <a href="Option_Directive.html">@Option Directive</a>.</p>
+<p>[TBD] Usually, <code class="id">true_result</code> and <code class="id">false_result</code> must be compatible data types.
 But they can be different types if, for example, the outer expression can accept more than one data type, an overloaded method.</p>
 <h2 id="Examples">Examples</h2>
 <div class="language-vivifire listing">
-<pre><code>Function FootOrFeet(dist As Real64) As String
-    Return (If dist = 1.0 Then "foot" Else "feet")
+<pre><code>Function Max[T](a As T, b As T) As T
+    Return (If a &gt; b Then a Else b)
 End Function&#10;</code></pre>
 </div>
 <h2>See also</h2>

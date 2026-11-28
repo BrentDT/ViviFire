@@ -1,0 +1,7 @@
+' Part of the ViviFire test suite.
+x = (if c;)
+x = (if c; t)
+x = (if c; t;)
+x = (if c; t; f
+x = (if c; t; f;)
+x = (if c; t; f; f)
