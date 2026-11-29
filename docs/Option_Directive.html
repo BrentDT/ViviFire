@@ -8,6 +8,11 @@
 <link rel="canonical" href="https://www.b6sw.com/ViviFire/docs/Option_Directive.html">
 <link rel="license" href="http://creativecommons.org/publicdomain/zero/1.0/">
 <meta name="author" content="Brent Thorn, https://github.com/brentdt">
+<style>
+h4 code b {
+	font-weight: normal;
+}
+</style>
 </head>
 <body>
 <nav class="breadcrumb" aria-labelledby="breadcrumbs">
@@ -59,7 +64,7 @@ And also lets you change how some functions operate.</p>
 </nav>
 <section aria-labelledby="Args">
 <h3 id="Args" translate="no">Args</h3>
-<h4><code>@Option Args ByName { Boolean | Literal }</code></h4>
+<h4><code>@Option Args ByName <b>{</b> Boolean <b>|</b> Literal <b>}</b></code></h4>
 <p>Procedure calls that have one or more Booleans or literals for arguments can show a warning if not passed by name.
 The warning is applicable only if you supply two or more such arguments to the procedure.
 The warning has a level of <code>Warning4</code>.</p>
@@ -104,7 +109,7 @@ For example:</p>
   ' ...
 End While&#10;</code></pre>
 </div>
-<h4><code>@Option End [ No Block ]</code></h4>
+<h4><code>@Option End <b>[</b> No Block <b>]</b></code></h4>
 <p>You must write <code class="kw">End</code> without the block type.
 For example:</p>
 <div class="language-vivifire listing">
@@ -122,7 +127,7 @@ For example:</p>
   ' ...
 End For index&#10;</code></pre>
 </div>
-<h4><code>@Option End For [ No ID ]</code></h4>
+<h4><code>@Option End For <b>[</b> No ID <b>]</b></code></h4>
 <p>Applicable to: <a href="For_Statement.html">For Statement</a>.</p>
 <p>You can use this only with &ldquo;<code>@Option End Block</code>&rdquo;.
 You must complete all statements of the type <code class="kw">For</code> with <code class="kw">End For</code>, without the loop counter.
@@ -150,12 +155,13 @@ End&#10;</code></pre>
 <h3 id="If" translate="no">If</h3>
 <p>Applicable to:</p>
 <ol>
-<li><a href="Const_If_Else_Statement.html">Const If&hellip;Else Statement</a>, <a href="If_Then_Else_Statement.html">If&hellip;Else Statement</a>.</li>
+<li><a href="If_Then_Else_Statement.html">If&hellip;Else Statement</a>.</li>
+<li><a href="Const_If_Else_Statement.html">Const If&hellip;Else Statement</a></li>
 <li><a href="Conditional_Operator.html">Conditional Operator</a></li>
 </ol>
 <h4>
-	<code>@Option If Then</code>&nbsp;<sup aria-hidden="true">1</sup>
-	<span class="sr-only">(applicable to: Const If&hellip;Else, If&hellip;Else)</span>
+	<code>@Option If Then</code>&nbsp;<sup aria-hidden="true">1,&nbsp;2</sup>
+	<span class="sr-only">(applicable to: If&hellip;Else, Const If&hellip;Else)</span>
 </h4>
 <p>You must write <code class="kw">Then</code> with all statements of the type <code class="kw">If&hellip;Else</code>.
 For example:</p>
@@ -167,8 +173,8 @@ Else If condition2 Then
 End&#10;</code></pre>
 </div>
 <h4>
-	<code>@Option If [ No Then ]</code>&nbsp;<sup aria-hidden="true">1</sup>
-	<span class="sr-only">(applicable to: Const If&hellip;Else, If&hellip;Else)</span>
+	<code>@Option If <b>[</b> No Then <b>]</b></code>&nbsp;<sup aria-hidden="true">1,&nbsp;2</sup>
+	<span class="sr-only">(applicable to: If&hellip;Else, Const If&hellip;Else)</span>
 </h4>
 <p>You must not write <code class="kw">Then</code> with the block construct of the statement <code class="kw">If&hellip;Else</code>.
 For example:</p>
@@ -181,13 +187,13 @@ End&#10;</code></pre>
 </div>
 <h4>
 	<code>@Option If End</code>&nbsp;<sup aria-hidden="true">1</sup>
-	<span class="sr-only">(applicable to: Const If&hellip;Else, If&hellip;Else)</span>
+	<span class="sr-only">(applicable to: If&hellip;Else)</span>
 </h4>
 <p>You must complete statements of the type <code class="kw">If&hellip;Else</code> with <code class="kw">End</code> or <code class="kw">End If</code>.
 If you use &ldquo;<code>@Option End Block</code>&rdquo;, you must write <code class="kw">End If</code>.
 Thus, use of the one-line construct becomes an error.</p>
 <h4>
-	<code>@Option If Ternary Then [ Else ]</code>&nbsp;<sup aria-hidden="true">2</sup>
+	<code>@Option If Ternary Then <b>[</b> Else <b>]</b></code>&nbsp;<sup aria-hidden="true">3</sup>
 	<span class="sr-only">(applicable to: Conditional Operator)</span>
 </h4>
 <p>You must write the keywords <code class="kw">Then</code> and <code class="kw">Else</code> for all conditional expressions.
@@ -196,7 +202,7 @@ For example:</p>
 <pre><code>stage = (If age &gt;= 18 Then "adult" Else "minor")&#10;</code></pre>
 </div>
 <h4>
-	<code>@Option If Ternary Semicolons</code>&nbsp;<sup aria-hidden="true">2</sup>
+	<code>@Option If Ternary Semicolons</code>&nbsp;<sup aria-hidden="true">3</sup>
 	<span class="sr-only">(applicable to: Conditional Operator)</span>
 </h4>
 <p>You must write semicolons between the sub-expressions of all conditional expressions.
@@ -281,7 +287,7 @@ For example:</p>
   ' ...
 End&#10;</code></pre>
 </div>
-<h4><code>@Option Select [ No Case ]</code></h4>
+<h4><code>@Option Select <b>[</b> No Case <b>]</b></code></h4>
 <p>You must not write the keyword <code class="kw">Case</code> after <code class="kw">Select</code> in all statements of the type <code class="kw">Select&hellip;Case</code>.</p>
 <h4><code>@Option Select Strict</code></h4>
 <p>You must do something for all possible values of the test expressions of statements of the type <code class="kw">select&hellip;Case</code>.
@@ -344,7 +350,7 @@ Const _BAD_NAME = "The user name is not valid."
 </section>
 <section aria-labelledby="Type">
 <h3 id="Type" translate="no">Type</h3>
-<h4><code>@Option Type { Each | Param | Var }</code></h4>
+<h4><code>@Option Type <b>{</b> Each <b>|</b> Param <b>|</b> Var <b>}</b></code></h4>
 <p>Applicable to: <a href="Dim_Statement.html">Dim Statement</a>, <a href="Parameter_List.html">Parameter List</a>.</p>
 <p>You must supply a data type for each name in the given location.</p>
 <ul>
@@ -387,7 +393,7 @@ PrintLine "The sum of <span class="token strint">{<span class="token id">x</span
 <div class="language-vivifire listing">
 <pre><code>Var x <ins>As Int32</ins>, y <ins>As Int32</ins>, sum As Int32&#10;</code></pre>
 </div>
-<h4><code>@Option Type { Extends | Inherits | Is }</code></h4>
+<h4><code>@Option Type <b>{</b> Extends <b>|</b> Inherits <b>|</b> Is <b>}</b></code></h4>
 <p>Applicable to: <a href="Class_Statement.html">Class Statement</a>, <a href="Enum_Statement.html">Enum Statement</a>, <a href="Struct_Statement.html">Struct statement</a>.</p>
 <p>You must use only one of these keywords between the name of the type and a base data type:
 <code class="nkw">Extends</code>, <code class="nkw">Inherits</code>, or <code class="kw">Is</code>.
@@ -414,7 +420,7 @@ Thus &ldquo;kilometer&rdquo; is correct syntax, but &ldquo;km&rdquo; is incorrec
 </section>
 <section aria-labelledby="Warning">
 <h3 id="Warning" translate="no">Warning</h3>
-<h4><code>@Option Warning[1-5]</code></h4>
+<h4><code>@Option Warning<b>[</b>1<b>&ndash;</b>5<b>]</b></code></h4>
 <table>
 <caption>Warning levels</caption>
 <thead>
@@ -434,7 +440,7 @@ Thus &ldquo;kilometer&rdquo; is correct syntax, but &ldquo;km&rdquo; is incorrec
 <td><strong>All warnings</strong>, if they cause problems or not.</td></tr>
 </tbody>
 </table>
-<h4><code>@Option Warning[1-5] Error</code></h4>
+<h4><code>@Option Warning<b>[</b>1<b>&ndash;</b>5<b>]</b> Error</code></h4>
 <p>When you add <code>Error</code>, all warnings at that level and below become errors.
 You can use the two syntaxes together if the level for errors is less than the level for warnings.
 An example follows.</p>
