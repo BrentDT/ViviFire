@@ -65,13 +65,13 @@ length = 8 m 1 mm&#10;</code></pre>
 </div>
 <h2>Base units</h2>
 <p>A <dfn>base unit</dfn> is a unit to measure a physical quantity that has no relation to other units.
-The SI base units are meter, kilogram, second, ampere, Kelvin, mole, and candela.</p>
+The SI base units are meter, kilogram, second, ampere, kelvin, mole, and candela.</p>
 <div class="language-vivifire listing no-capid">
 <pre><code>Base Unit length In meters
 Base Unit mass In kilograms
 Base Unit time In seconds
 Base Unit electric_current In amperes
-Base Unit temperature In Kelvin
+Base Unit temperature In kelvins
 Base Unit amount_of_substance In moles
 Base Unit luminous_intensity In candelas&#10;</code></pre>
 </div>
@@ -146,8 +146,8 @@ You can try to make units that do not have the same name, or use a different alt
 <h2>Units with interval scales</h2>
 <p>TODO</p>
 <div class="language-vivifire listing no-capid">
-<pre><code>@Interval NonNeg Unit Kelvin K
-@Interval Unit Celsius 1 degree_C 2 degrees_C (k In Kelvin) = k + 273.15&#10;</code></pre>
+<pre><code>@Interval NonNeg @SI Unit kelvin+s K
+@Interval Unit Celsius 1 degree_C 2 degrees_C (k In kelvin) = k + 273.15&#10;</code></pre>
 </div>
 <h2>Measure types and variables</h2>
 <p>TODO</p>
@@ -169,7 +169,7 @@ You can try to make units that do not have the same name, or use a different alt
 <h2>Range checks</h2>
 <p>TODO</p>
 <div class="language-vivifire listing">
-<pre><code>@Interval NonNeg Unit Kelvin K&#10;</code></pre>
+<pre><code>@Interval NonNeg @SI Unit kelvin+s K&#10;</code></pre>
 </div>
 <h2>See also</h2>
 <ul class="articles">

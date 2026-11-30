@@ -152,15 +152,15 @@ Unit light_year+s ly = 9.4605284 petameters
 // but you can write IN between backticks.
 Unit inch+es `in` = 2.54 cm
 
-// Kelvin cannot be negative or plural.
-@Interval NonNeg
-  Unit Kelvin K
+// kelvin cannot be negative.
+@Interval NonNeg @SI
+  Unit kelvin+s K
 
 // &deg;C is not given because it is not easy to write.
 // 1 makes a singular name and 2 makes a plural name.
 // This is an interval-scale unit, thus the parameter k.
-// Also gets the range check from Kelvin.
-Unit Celsius 1 degree_C 2 degrees_C (k In Kelvin) =
+// Also gets the range check from kelvin.
+Unit Celsius 1 degree_C 2 degrees_C (k In kelvin) =
     k + 273.15
 
 // Make second, secs, milliseconds, s, ms, ...
