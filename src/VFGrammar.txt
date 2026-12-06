@@ -54,7 +54,7 @@ int m_start_col = 0;
 // Some enumeration types.
 enum case_type { CASE_ZERO, CASE_EXPR, CASE_ELSE };
 enum option_type { OPTION_DEFAULT, WITH_THEN, WITHOUT_THEN };
-enum ternary { TERNARY0, TERNARY1, TERNARY2, YES = TERNARY1, NO = TERNARY2 };
+enum ternary { TERNARY0, TERNARY1, TERNARY2, TERNARY_YES = TERNARY1, TERNARY_NO = TERNARY2 };
 
 // Aliases for 'true' and 'false'.
 enum { POSTCONDITIONAL = 0, PRECONDITIONAL = 1 };
@@ -77,6 +77,7 @@ struct Option {
 	bool        Enum_equals        = false;    // Enum Equals
 	ternary     If_Then            = TERNARY0; // If [ Then | No Then ]
 	bool        If_End             = false;    // If End
+	ternary     Then_Else_or_semis = TERNARY0; // If Ternary { Then [ Else ] | Semicolons }
 	bool        last               = false;    // Last
 	bool        Mod_floored        = false;    // Mod Floored
 	bool        New                = false;    // New
@@ -149,18 +150,18 @@ struct Option {
 			parser->Get();
 			if (match(_For)) { // End For
 				if (match(s_id)) {
-					End_For_id = YES; // @Option End For ID
+					End_For_id = TERNARY_YES; // @Option End For ID
 					break;
 				} else {
 					optional_no(_identifier, s_id);
-					End_For_id = NO; // @Option End For [ no id ]
+					End_For_id = TERNARY_NO; // @Option End For [ no id ]
 					break;
 				}
 			} else if (match(s_block)) {
-				End_block = YES; // @Option End Block
+				End_block = TERNARY_YES; // @Option End Block
 			} else {
 				optional_no(_identifier, s_block);
-				End_block = NO; // @Option End [ No Block ]
+				End_block = TERNARY_NO; // @Option End [ No Block ]
 			}
 			break;
 		case _Enum:
@@ -174,10 +175,17 @@ struct Option {
 			if (match(_End)) {
 				If_End = true; // @Option If End
 			} else if (match(_Then)) {
-				If_Then = YES;                    // @Option If Then
+				If_Then = TERNARY_YES;                    // @Option If Then
+			} else if (match(L"Ternary")) {
+				if (match(_Then)) {
+					match(_Else);
+					Then_Else_or_semis = TERNARY1; // @Option If Ternary Then [ Else ]
+				} else if (match(L"Semicolons")) {
+					Then_Else_or_semis = TERNARY2; // @Option If Ternary Semicolons
+				} else goto bad_option;
 			} else {
 				optional_no(_Then);
-				If_Then = NO; // @Option If [ No Then ]
+				If_Then = TERNARY_NO; // @Option If [ No Then ]
 			}
 			break;
 		case _Mod:
@@ -205,10 +213,10 @@ struct Option {
 					Select_strict = Strict::Strict; // @Option Select Strict
 				}
 			} else if (match(_Case)) {
-				Select_Case = YES;                      // @Option Select Case
+				Select_Case = TERNARY_YES;                      // @Option Select Case
 			} else {
 				optional_no(_Case);
-				Select_Case = NO; // @Option Select [ No Case ]
+				Select_Case = TERNARY_NO; // @Option Select [ No Case ]
 			}
 			break;
 		case _String:
@@ -324,9 +332,9 @@ void Optional(int kind, option_type nOption = OPTION_DEFAULT) {
 	case _Case:  // Select [ Case ]
 		if (la->kind == _Case) {
 			Get();
-			if (option.Select_Case == NO) SemErr(L"Cannot use CASE after SELECT because of @OPTION");
+			if (option.Select_Case == TERNARY_NO) SemErr(L"Cannot use CASE after SELECT because of @OPTION");
 		}
-		else if (option.Select_Case == YES) SemErr(L"Must use SELECT CASE because of @OPTION");
+		else if (option.Select_Case == TERNARY_YES) SemErr(L"Must use SELECT CASE because of @OPTION");
 		break;
 	case _Class:        // End [ Class ]
 	case _Constructor:  // End [ Constructor ]
@@ -346,9 +354,9 @@ void Optional(int kind, option_type nOption = OPTION_DEFAULT) {
 	case _Unit:         // End [ Unit ]
 	case _While:  // End [ While ]
 		if (la->kind == _line_break) { // END without block type.
-			if (option.End_block == YES) SemErr(L"END must have block type because of @OPTION");
+			if (option.End_block == TERNARY_YES) SemErr(L"END must have block type because of @OPTION");
 		} else { // END with block type.
-			if (option.End_block == NO) {
+			if (option.End_block == TERNARY_NO) {
 				Get();
 				SemErr(L"END cannot have block type because of @OPTION");
 			} else if (la->kind != kind) { // Incorrect block type.
@@ -361,12 +369,12 @@ void Optional(int kind, option_type nOption = OPTION_DEFAULT) {
 	case _For:  // End [ For [ name ] ]
 		if (la->kind == _For) {
 			Get();
-			if (option.End_block == NO) SemErr(L"END cannot have block type because of @OPTION");
+			if (option.End_block == TERNARY_NO) SemErr(L"END cannot have block type because of @OPTION");
 			if (IsIdentifier(la->kind)) {
 				Name();
-				if (option.End_For_id == NO) SemErr(L"END FOR cannot have name because of @OPTION");
+				if (option.End_For_id == TERNARY_NO) SemErr(L"END FOR cannot have name because of @OPTION");
 			}
-			else if (option.End_For_id == YES) SemErr(L"END FOR must have name because of @OPTION");
+			else if (option.End_For_id == TERNARY_YES) SemErr(L"END FOR must have name because of @OPTION");
 		}
 		//TODO: else if (end_block)
 		break;
@@ -375,9 +383,9 @@ void Optional(int kind, option_type nOption = OPTION_DEFAULT) {
 			nOption = WITH_THEN;
 			Get();
 		}
-		if (nOption == WITH_THEN && option.If_Then == NO)
+		if (nOption == WITH_THEN && option.If_Then == TERNARY_NO)
 			SemErr(L"IF cannot have THEN because of @OPTION");
-		else if (nOption == WITHOUT_THEN && option.If_Then == YES)
+		else if (nOption == WITHOUT_THEN && option.If_Then == TERNARY_YES)
 			SemErr(L"IF must have THEN because of @OPTION");
 		break;
 	default:
@@ -1650,9 +1658,11 @@ ConditionalExpression (. ID(L"Conditional", EXPR) .)
 =
 	"If" EnclosedExpression
 	(
+		(. if (option.Then_Else_or_semis == TERNARY2) Err(la->line, la->col, L"Cannot use THEN. Must use semicolon because of @OPTION IF TERNARY SEMICOLONS"); .)
 		"Then" EnclosedExpression
 		"Else" EnclosedExpression
 	|
+		(. if (option.Then_Else_or_semis == TERNARY1) Err(la->line, la->col, L"Cannot use semicolon. Must use THEN because of @OPTION IF TERNARY THEN ELSE"); .)
 		";" EnclosedExpression
 		";" EnclosedExpression
 	)
@@ -2940,13 +2950,13 @@ NewBeginStatement (. ID(L"NewBeginStatement", STMT) .)
 	"End"
 	(
 		"New"
-		(. if (option.End_block == NO) SemErr(L"END cannot have  block type because of @OPTION"); .)
+		(. if (option.End_block == TERNARY_NO) SemErr(L"END cannot have  block type because of @OPTION"); .)
 	|
 		identifier
-		(. if (option.End_block == NO) SemErr(L"END cannot have  type name because of @OPTION"); .)
+		(. if (option.End_block == TERNARY_NO) SemErr(L"END cannot have  type name because of @OPTION"); .)
 		(. if (!type_name || !Matches(type_name)) SemErr(L"END type name must be the same as NEW type name"); .)
 	|
-		(. if (option.End_block == YES) SemErr(L"END must have block type because of @OPTION"); .)
+		(. if (option.End_block == TERNARY_YES) SemErr(L"END must have block type because of @OPTION"); .)
 	)
 	(. coco_string_delete(type_name); .)
 .
