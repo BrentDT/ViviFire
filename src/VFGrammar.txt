@@ -991,6 +991,21 @@ void ParseInterpolated(Parser *parseRoot, int col_offset) {
 	Get();
 
 	TolExpression();
+	if (la->kind == _comma) {
+		Get();
+		if (la->kind == _plus || la->kind == _minus) {
+			if (la->kind == _plus) {
+				Get(); // TODO: plus.
+			} else {
+				Get(); // TODO: minus.
+			}
+		}
+		Expect(_integer_literal); // TODO: field width.
+	}
+	if (la->kind == _colon) {
+		Get();
+		Expect(_identifier); // TODO: field format.
+	}
 	Expect(_right_brace);
 
 	parseRoot->errors->count += errors->count;
