@@ -27,6 +27,8 @@
 #include "Args.h"
 #include "AST.h"
 #include "Modifier.h"
+#include "OptionDirective.h"
+
 struct Modif;
 struct Modifiers;
 
@@ -54,7 +56,6 @@ int m_start_col = 0;
 // Some enumeration types.
 enum case_type { CASE_ZERO, CASE_EXPR, CASE_ELSE };
 enum option_type { OPTION_DEFAULT, WITH_THEN, WITHOUT_THEN };
-enum ternary { TERNARY0, TERNARY1, TERNARY2, TERNARY_YES = TERNARY1, TERNARY_NO = TERNARY2 };
 
 // Aliases for 'true' and 'false'.
 enum { POSTCONDITIONAL = 0, PRECONDITIONAL = 1 };
@@ -64,265 +65,8 @@ typedef std::map<std::wstring, int> when_map;
 // Static inline variables.
 static inline int s_MOD_line = 0, s_REM_line = 0, s_MODREM_col = 0; // For incorrectly used MOD and REM.
 
-// Hold options for the directive '@OPTION'.
-struct Option {
-	Parser*     parser;
-	enum class ByName { DEFAULT, Boolean, Literal };
-	ByName     args_byname         = ByName::DEFAULT; // Arg ByName { Boolean | Literal }
-	bool        args_enclosed      = false;    // Args Enclosed
-	bool        charset_latin      = false;    // Charset Latin
-	ternary     Dim_or_Var         = TERNARY0; // { Dim | Var }
-	ternary     End_block          = TERNARY0; // End [ Block | No Block ]
-	ternary     End_For_id         = TERNARY0; // End For [ ID | No ID ]
-	bool        Enum_equals        = false;    // Enum Equals
-	ternary     If_Then            = TERNARY0; // If [ Then | No Then ]
-	bool        If_End             = false;    // If End
-	ternary     Then_Else_or_semis = TERNARY0; // If Ternary { Then [ Else ] | Semicolons }
-	bool        last               = false;    // Last
-	bool        Mod_floored        = false;    // Mod Floored
-	bool        New                = false;    // New
-	bool        Optional_equals    = false;    // Optional Equals
-	ternary     Select_Case        = TERNARY0; // Select [ Case | No Case ]
-	enum class Strict { DEFAULT, Strict, String };
-	Strict      Select_strict      = Strict::DEFAULT; // Select Strict [ String ]
-	enum class Slash { DEFAULT, Fore, Back };
-	Slash       String_slash       = Slash::DEFAULT; // String { Backslash | Slash }
-	ternary     test_unit_or_comp  = TERNARY0; // Test [ Compiler ]
-	enum class Each { DEFAULT, Each, Param, Var };
-	Each        type_each          = Each::DEFAULT; // Type { Each | Param | Var }
-	enum class EII { DEFAULT, Extends, Inherits, Is };
-	EII         type_is            = EII::DEFAULT; // Type { Extends | Inherits | Is }
-	bool        unit_full          = false;    // Unit Full
-	short       warning            = 4;        // Warning[1-5]
-	short       warning_error      = 0;        // Warning[1-5] Error
-	ternary     When_Each_or_Else  = TERNARY0; // When { Each | Else }
-	bool        When_id            = false;    // When ID
-
-	bool match(const int kind) {
-		if (kind != parser->la->kind) return false;
-		parser->Get();
-		return true;
-	}
-
-	bool match(const wchar_t *s) {
-		return parser->Match(s);
-	}
-
-	bool left_match(const wchar_t *s) const {
-		// Returns true if next token starts with s, then consumes it.
-		std::unique_ptr<wchar_t> lcval(coco_string_create_lower(parser->la->val));
-		if (parser->la->kind != _identifier || wcsstr(lcval.get(), s) != lcval.get()) return false;
-		parser->Get();
-		return true;
-	}
-
-	void option_error() const {
-		parser->SemErr(L"Unknown or missing option");
-	}
-
-	void optional_no(int kind, const wchar_t *id = nullptr) const {
-		// Test for optional "No" plus token.
-		if (parser->Match(L"no")) {
-			if (parser->la->kind == kind) {
-				if (_identifier == kind) parser->Match(id);
-				else parser->Get();
-				return;
-			}
-			option_error();
-		}
-	}
-
-	void Parse() {
-		static const wchar_t *s_block = L"block", *s_equals = L"equals", *s_id = L"id", *s_warning = L"warning";
-		int oldV = args.v; if (oldV < Args::EXPR) args.v = 0; // Silence subtokens.
-		if (last) parser->SemErr(L"Cannot use @OPTION after @OPTION LAST");
-		parser->Get();
-		switch (parser->la->kind) {
-		case _Dim:
-			parser->Get();
-			Dim_or_Var = TERNARY1;      // @Option Dim
-			break;
-		case _Var:
-			parser->Get();
-			Dim_or_Var = TERNARY2; // @Option Var
-			break;
-		case _End:
-			parser->Get();
-			if (match(_For)) { // End For
-				if (match(s_id)) {
-					End_For_id = TERNARY_YES; // @Option End For ID
-					break;
-				} else {
-					optional_no(_identifier, s_id);
-					End_For_id = TERNARY_NO; // @Option End For [ no id ]
-					break;
-				}
-			} else if (match(s_block)) {
-				End_block = TERNARY_YES; // @Option End Block
-			} else {
-				optional_no(_identifier, s_block);
-				End_block = TERNARY_NO; // @Option End [ No Block ]
-			}
-			break;
-		case _Enum:
-			parser->Get();
-			if (match(s_equals)) {
-				Enum_equals = true; // @Option Enum Equals
-			} else goto bad_option;
-			break;
-		case _If:
-			parser->Get();
-			if (match(_End)) {
-				If_End = true; // @Option If End
-			} else if (match(_Then)) {
-				If_Then = TERNARY_YES;                    // @Option If Then
-			} else if (match(L"Ternary")) {
-				if (match(_Then)) {
-					match(_Else);
-					Then_Else_or_semis = TERNARY1; // @Option If Ternary Then [ Else ]
-				} else if (match(L"Semicolons")) {
-					Then_Else_or_semis = TERNARY2; // @Option If Ternary Semicolons
-				} else goto bad_option;
-			} else {
-				optional_no(_Then);
-				If_Then = TERNARY_NO; // @Option If [ No Then ]
-			}
-			break;
-		case _Mod:
-			parser->Get();
-			if (match(L"Floored")) {
-				Mod_floored = true; // @Option Mod Floored
-			} else goto bad_option;
-			break;
-		case _New:
-			parser->Get();
-			New = true; // @Option New
-			break;
-		case _Optional:
-			parser->Get();
-			if (match(s_equals)) {
-				Optional_equals = true; // @Option Optional Equals
-			} else goto bad_option;
-			break;
-		case _Select:
-			parser->Get();
-			if (match(L"strict")) {
-				if (match(_String)) {
-					Select_strict = Strict::String; // @Option Select Strict String
-				} else {
-					Select_strict = Strict::Strict; // @Option Select Strict
-				}
-			} else if (match(_Case)) {
-				Select_Case = TERNARY_YES;                      // @Option Select Case
-			} else {
-				optional_no(_Case);
-				Select_Case = TERNARY_NO; // @Option Select [ No Case ]
-			}
-			break;
-		case _String:
-			parser->Get();
-			if (match(L"backslash")) {
-				String_slash = Slash::Back; // @Option String Backslash
-			}else if (match(L"slash")) {
-				String_slash = Slash::Fore; // @Option String Slash
-			} else goto bad_option;
-			break;
-		case _Unit:
-			parser->Get();
-			if (match(L"full")) {
-				unit_full = true; // @Option Unit Full
-			} else goto bad_option;
-			break;
-		case _When:
-			parser->Get();
-			if (match(_Each)) {
-				When_Each_or_Else = TERNARY1; // @Option When Each
-			} else if (match(_Else)) {
-				When_Each_or_Else = TERNARY2; // @Option When Else
-			} else if (match(s_id)) {
-				When_id = true; // @Option When ID
-			} else goto bad_option;
-			break;
-		case _identifier: {
-			// For each addition, remember to "break" when correct.
-			int len = coco_string_length(parser->la->val);
-			if (4 == len && match(L"args")) {
-				if (match(L"byname")) {
-					if (match(_Boolean)) {
-						args_byname = ByName::Boolean; // @Option Args ByName Boolean
-						break;
-					} else if (match(L"literal")) {
-						args_byname = ByName::Literal; // @Option Args ByName Literal
-						break;
-					}
-				} else if (match(L"enclosed")) {
-					args_enclosed = true; // @Option Args Enclosed
-					break;
-				}
-			} else if (7 == len && match(L"charset")) {
-				if (!match(L"latin")) goto bad_option;
-				charset_latin = true; // @Option Charset Latin
-				// TODO: swap in a different scanner.
-				break;
-			}else if (4 == len && match(L"last")) {
-				last = true; // @Option Last
-				break;
-			} else if (4 == len && match(L"test")) {
-				if (match(L"compiler")) {
-					test_unit_or_comp = TERNARY2; // @Option Test Compiler
-				} else {
-					test_unit_or_comp = TERNARY1; // @Option Test
-				}
-				break;
-			} else if (4 == len && match(L"type")) {
-				if (match(_Each)) {
-					type_each = Each::Each; // @Option Type Each
-					break;
-				}else if (match(L"param")) {
-					type_each = Each::Param; // @Option Type Param
-					break;
-				} else if (match(_Var)) {
-					type_each = Each::Var; // @Option Type Var
-					break;
-				} else if (match(L"Extends")) {
-					type_is = EII::Extends; // @Option Type Extends
-					break;
-				} else if (match(L"Inherits")) {
-					type_is = EII::Inherits; // @Option Type Inherits
-					break;
-				} else if (match(_Is)) {
-					type_is = EII::Is; // @Option Type Is
-					break;
-				} else goto bad_option;
-			} else if (len >= 7 && left_match(s_warning)) {
-				short level = (short)parser->t->val[coco_string_length(s_warning)]; // Valid: '\0', '1', '2', '3', '4', & '5'.
-				if (level == 0) {
-					level = L'4'; // Default is 4.
-				} else if (level < L'1' || level > L'5') goto bad_option;
-				level -= L'0';
-				if (match(L"error")) {
-					warning_error = level; // @Option Warning[1-5] Error
-					break;
-				} else {
-					warning = level; // @Option Warning[1-5]
-					break;
-				}
-			}
-			// Fall through for error
-		}
-		default:
-		bad_option:
-			parser->Get();
-			option_error();
-			break;
-		}
-		if (parser->la->kind != _line_break && parser->la->kind != _EOF) goto bad_option;
-		args.v = oldV;
-	}
-
-};
-
-Option option = { /* parser */ this };
+friend struct Option;
+Option option{this};
 
 void Optional(int kind, option_type nOption = OPTION_DEFAULT) {
 	// Parse elements that are usually optional, but can become mandatory by '@OPTION'.
@@ -332,9 +76,9 @@ void Optional(int kind, option_type nOption = OPTION_DEFAULT) {
 	case _Case:  // Select [ Case ]
 		if (la->kind == _Case) {
 			Get();
-			if (option.Select_Case == TERNARY_NO) SemErr(L"Cannot use CASE after SELECT because of @OPTION");
+			if (option.Select_Case == Option::ternary::no) SemErr(L"Cannot use CASE after SELECT because of @OPTION");
 		}
-		else if (option.Select_Case == TERNARY_YES) SemErr(L"Must use SELECT CASE because of @OPTION");
+		else if (option.Select_Case == Option::ternary::yes) SemErr(L"Must use SELECT CASE because of @OPTION");
 		break;
 	case _Class:        // End [ Class ]
 	case _Constructor:  // End [ Constructor ]
@@ -354,9 +98,9 @@ void Optional(int kind, option_type nOption = OPTION_DEFAULT) {
 	case _Unit:         // End [ Unit ]
 	case _While:  // End [ While ]
 		if (la->kind == _line_break) { // END without block type.
-			if (option.End_block == TERNARY_YES) SemErr(L"END must have block type because of @OPTION");
+			if (option.End_block == Option::ternary::yes) SemErr(L"END must have block type because of @OPTION");
 		} else { // END with block type.
-			if (option.End_block == TERNARY_NO) {
+			if (option.End_block == Option::ternary::no) {
 				Get();
 				SemErr(L"END cannot have block type because of @OPTION");
 			} else if (la->kind != kind) { // Incorrect block type.
@@ -369,12 +113,12 @@ void Optional(int kind, option_type nOption = OPTION_DEFAULT) {
 	case _For:  // End [ For [ name ] ]
 		if (la->kind == _For) {
 			Get();
-			if (option.End_block == TERNARY_NO) SemErr(L"END cannot have block type because of @OPTION");
+			if (option.End_block == Option::ternary::no) SemErr(L"END cannot have block type because of @OPTION");
 			if (IsIdentifier(la->kind)) {
 				Name();
-				if (option.End_For_id == TERNARY_NO) SemErr(L"END FOR cannot have name because of @OPTION");
+				if (option.End_For_id == Option::ternary::no) SemErr(L"END FOR cannot have name because of @OPTION");
 			}
-			else if (option.End_For_id == TERNARY_YES) SemErr(L"END FOR must have name because of @OPTION");
+			else if (option.End_For_id == Option::ternary::yes) SemErr(L"END FOR must have name because of @OPTION");
 		}
 		//TODO: else if (end_block)
 		break;
@@ -383,9 +127,9 @@ void Optional(int kind, option_type nOption = OPTION_DEFAULT) {
 			nOption = WITH_THEN;
 			Get();
 		}
-		if (nOption == WITH_THEN && option.If_Then == TERNARY_NO)
+		if (nOption == WITH_THEN && option.If_Then == Option::ternary::no)
 			SemErr(L"IF cannot have THEN because of @OPTION");
-		else if (nOption == WITHOUT_THEN && option.If_Then == TERNARY_YES)
+		else if (nOption == WITHOUT_THEN && option.If_Then == Option::ternary::yes)
 			SemErr(L"IF must have THEN because of @OPTION");
 		break;
 	default:
@@ -1321,7 +1065,7 @@ atWarn   = "@Warn"{notEOL}. //TODO
 // Comments
 
 InlineComment = ("'"|"//"){notEOL}. (.
-	if (option.test_unit_or_comp == TERNARY2) ParseInlineComment();
+	if (option.test_unit_or_comp == Option::ternary::second) ParseInlineComment();
 	// Warn when a comment after line continuation shows almost the same as an expression.
 	// `variable = 'comment
 	// expression`
@@ -1673,11 +1417,11 @@ ConditionalExpression (. ID(L"Conditional", EXPR) .)
 =
 	"If" EnclosedExpression
 	(
-		(. if (option.Then_Else_or_semis == TERNARY2) Err(la->line, la->col, L"Cannot use THEN. Must use semicolon because of @OPTION IF TERNARY SEMICOLONS"); .)
+		(. if (option.Then_Else_or_semis == Option::ternary::second) Err(la->line, la->col, L"Cannot use THEN. Must use semicolon because of @OPTION IF TERNARY SEMICOLONS"); .)
 		"Then" EnclosedExpression
 		"Else" EnclosedExpression
 	|
-		(. if (option.Then_Else_or_semis == TERNARY1) Err(la->line, la->col, L"Cannot use semicolon. Must use THEN because of @OPTION IF TERNARY THEN ELSE"); .)
+		(. if (option.Then_Else_or_semis == Option::ternary::first) Err(la->line, la->col, L"Cannot use semicolon. Must use THEN because of @OPTION IF TERNARY THEN ELSE"); .)
 		";" EnclosedExpression
 		";" EnclosedExpression
 	)
@@ -1916,8 +1660,8 @@ DestructorStatement (. ID(L"DestructorStatement", STMT) .)
 .
 DimOrVar (. ID(L"DimOrVar", STMT) .)
 =
-	( "Dim"  (. if (option.Dim_or_Var == TERNARY2) SemErr(L"Must use VAR because of @OPTION"); .)
-	| "Var"  (. if (option.Dim_or_Var == TERNARY1) SemErr(L"Must use DIM because of @OPTION"); .)
+	( "Dim"  (. if (option.Dim_or_Var == Option::ternary::second) SemErr(L"Must use VAR because of @OPTION"); .)
+	| "Var"  (. if (option.Dim_or_Var == Option::ternary::first) SemErr(L"Must use DIM because of @OPTION"); .)
 	)
 .
 DimStatement<Modifiers &mods> (. ID(L"DimStatement", STMT) .)
@@ -2965,13 +2709,13 @@ NewBeginStatement (. ID(L"NewBeginStatement", STMT) .)
 	"End"
 	(
 		"New"
-		(. if (option.End_block == TERNARY_NO) SemErr(L"END cannot have  block type because of @OPTION"); .)
+		(. if (option.End_block == Option::ternary::no) SemErr(L"END cannot have  block type because of @OPTION"); .)
 	|
 		identifier
-		(. if (option.End_block == TERNARY_NO) SemErr(L"END cannot have  type name because of @OPTION"); .)
+		(. if (option.End_block == Option::ternary::no) SemErr(L"END cannot have  type name because of @OPTION"); .)
 		(. if (!type_name || !Matches(type_name)) SemErr(L"END type name must be the same as NEW type name"); .)
 	|
-		(. if (option.End_block == TERNARY_YES) SemErr(L"END must have block type because of @OPTION"); .)
+		(. if (option.End_block == Option::ternary::yes) SemErr(L"END must have block type because of @OPTION"); .)
 	)
 	(. coco_string_delete(type_name); .)
 .
@@ -3848,10 +3592,10 @@ WhenStatement<bool isPreconditional, when_map &whens> (. ID(L"WhenStatement", ST
 		identifier
 	|
 		"Each"
-		(. if (option.When_Each_or_Else == TERNARY2) SemErr(L"Must use ELSE because of @OPTION"); .)
+		(. if (option.When_Each_or_Else == Option::ternary::second) SemErr(L"Must use ELSE because of @OPTION"); .)
 	|
 		"Else" // Equivalent to "Each".
-		(. if (option.When_Each_or_Else == TERNARY1) SemErr(L"Must use EACH because of @OPTION"); .)
+		(. if (option.When_Each_or_Else == Option::ternary::first) SemErr(L"Must use EACH because of @OPTION"); .)
 	)
 	(.
 	int kind = t->kind;
