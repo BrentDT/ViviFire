@@ -1,0 +1,55 @@
+@Option Args ByName Boolean
+@Option Args ByName Literal
+@Option Args Enclosed
+@Option charset Latin
+@Option Dim
+@Option Var
+@Option End Block
+@Option End
+@Option End No Block
+@Option End For ID
+@Option End For
+@Option End For No ID
+@Option Enum Equals
+@Option If Then
+@Option If
+@Option If No Then
+@Option If End
+@Option If Ternary Then
+@Option If Ternary Then Else
+@Option If Ternary Semicolons
+@Option Mod Floored
+@Option New
+@Option Optional Equals
+@Option Select Case
+@Option Select
+@Option Select No Case
+@Option Select Strict
+@Option Select Strict String
+@Option String Backslash
+@Option String Slash
+@Option Test
+@Option Test Compiler
+@Option Type Each
+@Option Type Param
+@Option Type Var
+@Option Type Extends
+@Option Type Inherits
+@Option Type Is
+@Option Unit Full
+@Option Warning
+@Option Warning1
+@Option Warning2
+@Option Warning3
+@Option Warning4
+@Option Warning5
+@Option Warning Error
+@Option Warning1 Error
+@Option Warning2 Error
+@Option Warning3 Error
+@Option Warning4 Error
+@Option Warning5 Error
+@Option When Each
+@Option When Else
+@Option When ID
+@Option Last

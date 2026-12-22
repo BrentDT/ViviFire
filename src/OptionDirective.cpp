@@ -49,6 +49,7 @@ constexpr OptionRule kRules[] = {
 	{ {L"charset", L"latin"},                 X(o.charset_latin = true;) },
 
 	{ {L"end", L"for", L"id"},                X(o.End_For_id = Option::ternary::yes;) },
+	{ {L"end", L"for"},                       X(o.End_For_id = Option::ternary::no;) },
 	{ {L"end", L"for", L"no", L"id"},         X(o.End_For_id = Option::ternary::no;) },
 	{ {L"end", L"block"},                     X(o.End_block = Option::ternary::yes;) },
 	{ {L"end"},                               X(o.End_block = Option::ternary::no;) },
