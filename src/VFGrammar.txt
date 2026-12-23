@@ -76,9 +76,9 @@ void Optional(int kind, option_type nOption = OPTION_DEFAULT) {
 	case _Case:  // Select [ Case ]
 		if (la->kind == _Case) {
 			Get();
-			if (option.Select_Case == Option::ternary::no) SemErr(L"Cannot use CASE after SELECT because of @OPTION");
+			if (option.Select_Case == Option::ternary::no) SemErr(L"Cannot use CASE after SELECT because of @OPTION SELECT NO CASE");
 		}
-		else if (option.Select_Case == Option::ternary::yes) SemErr(L"Must use SELECT CASE because of @OPTION");
+		else if (option.Select_Case == Option::ternary::yes) SemErr(L"Must use SELECT CASE because of @OPTION SELECT CASE");
 		break;
 	case _Class:        // End [ Class ]
 	case _Constructor:  // End [ Constructor ]
@@ -98,11 +98,11 @@ void Optional(int kind, option_type nOption = OPTION_DEFAULT) {
 	case _Unit:         // End [ Unit ]
 	case _While:  // End [ While ]
 		if (la->kind == _line_break) { // END without block type.
-			if (option.End_block == Option::ternary::yes) SemErr(L"END must have block type because of @OPTION");
+			if (option.End_block == Option::ternary::yes) SemErr(L"END must have block type because of @OPTION END BLOCK");
 		} else { // END with block type.
 			if (option.End_block == Option::ternary::no) {
 				Get();
-				SemErr(L"END cannot have block type because of @OPTION");
+				SemErr(L"END cannot have block type because of @OPTION END NO BLOCK");
 			} else if (la->kind != kind) { // Incorrect block type.
 				Expect(kind);
 			} else {
@@ -113,12 +113,12 @@ void Optional(int kind, option_type nOption = OPTION_DEFAULT) {
 	case _For:  // End [ For [ name ] ]
 		if (la->kind == _For) {
 			Get();
-			if (option.End_block == Option::ternary::no) SemErr(L"END cannot have block type because of @OPTION");
+			if (option.End_block == Option::ternary::no) SemErr(L"END cannot have block type because of @OPTION NO BLOCK");
 			if (IsIdentifier(la->kind)) {
 				Name();
-				if (option.End_For_id == Option::ternary::no) SemErr(L"END FOR cannot have name because of @OPTION");
+				if (option.End_For_id == Option::ternary::no) SemErr(L"END FOR cannot have name because of @OPTION END FOR NO ID");
 			}
-			else if (option.End_For_id == Option::ternary::yes) SemErr(L"END FOR must have name because of @OPTION");
+			else if (option.End_For_id == Option::ternary::yes) SemErr(L"END FOR must have name because of @OPTION END FOR ID");
 		}
 		//TODO: else if (end_block)
 		break;
@@ -128,9 +128,9 @@ void Optional(int kind, option_type nOption = OPTION_DEFAULT) {
 			Get();
 		}
 		if (nOption == WITH_THEN && option.If_Then == Option::ternary::no)
-			SemErr(L"IF cannot have THEN because of @OPTION");
+			SemErr(L"IF cannot have THEN because of @OPTION IF NO THEN");
 		else if (nOption == WITHOUT_THEN && option.If_Then == Option::ternary::yes)
-			SemErr(L"IF must have THEN because of @OPTION");
+			SemErr(L"IF must have THEN because of @OPTION IF THEN");
 		break;
 	default:
 		#if defined(DEBUG)
@@ -1058,7 +1058,7 @@ LineContinuation = "_". (.
 
 // Directives
 
-atOption = "@Option". (. option.Parse(); .) //{notEOL}. //TODO
+atOption = "@Option". (. option.Parse(); .)
 atError  = "@Error"{notEOL}. //TODO
 atWarn   = "@Warn"{notEOL}. //TODO
 
@@ -1321,7 +1321,7 @@ CallOrNew<int which, Modifiers *mods> (. ID(L"CallOrNew", STMT) .)
 	}
 
 	if (_Call == which && option.args_enclosed) {
-		Err(la->line, la->col, L"Argument list must be between parentheses ('(' ')') because of @OPTION");
+		Err(la->line, la->col, L"Argument list must be between parentheses ('(' ')') because of @OPTION ARGS ENCLOSED");
 	}
 	.)
 
@@ -1660,8 +1660,8 @@ DestructorStatement (. ID(L"DestructorStatement", STMT) .)
 .
 DimOrVar (. ID(L"DimOrVar", STMT) .)
 =
-	( "Dim"  (. if (option.Dim_or_Var == Option::ternary::second) SemErr(L"Must use VAR because of @OPTION"); .)
-	| "Var"  (. if (option.Dim_or_Var == Option::ternary::first) SemErr(L"Must use DIM because of @OPTION"); .)
+	( "Dim"  (. if (option.Dim_or_Var == Option::ternary::second) SemErr(L"Must use VAR because of @OPTION VAR"); .)
+	| "Var"  (. if (option.Dim_or_Var == Option::ternary::first) SemErr(L"Must use DIM because of @OPTION DIM"); .)
 	)
 .
 DimStatement<Modifiers &mods> (. ID(L"DimStatement", STMT) .)
@@ -1809,7 +1809,7 @@ EnumStatement<Modifiers &mods> (. ID(L"EnumStatement", STMT) .)
 		[
 			"=" [OptionalNewline]
 			Expression
-		] (. else if (option.Enum_equals) SemErr(L"Enumeration constant must have an initializer because of @OPTION"); .)
+		] (. else if (option.Enum_equals) SemErr(L"Enumeration constant must have an initializer because of @OPTION ENUM EQUALS"); .)
 		(.
 		if (_comma == la->kind) {
 			Get();
@@ -1977,7 +1977,7 @@ FormalParameter<param_validator &param> (. ID(L"FormalParameter", STMT) .)
 	[
 		"=" [OptionalNewline]
 		EnclosedExpression
-	] (. else if (param.Optional() && option.Optional_equals) SemErr(L"Optional parameter must have initializer because of @OPTION"); .)
+	] (. else if (param.Optional() && option.Optional_equals) SemErr(L"Optional parameter must have initializer because of @OPTION OPTIONAL EQUALS"); .)
 .
 FormalParameterList<int parent> (. ID(L"FormalParameterList", STMT) .)
 =
@@ -2190,7 +2190,7 @@ IfStatement (. ID(L"IfStatement", STMT) .)
 		(
 			IfBlockStatement<true, line, col, WITH_THEN>
 		|
-			(. if (option.If_End) SemErr(L"IF must use block construct because of @OPTION"); .)
+			(. if (option.If_End) SemErr(L"IF must use block construct because of @OPTION IF END"); .)
 			( SimpleStatement | SimpleStatementError )
 			[ "Else" ( SimpleStatement | SimpleStatementError ) ]
 			(. if (_semicolon == la->kind) Err(la->line, la->col, L"Cannot have more than one statement after THEN or ELSE"); .)
@@ -2231,33 +2231,34 @@ InUnitClause (. ID(L"InUnitClause", STMT) .)
 .
 IsOrExtendsOrInherits
 =
-	(. bool unwanted = false; .)
+	(. Option::EII parsed = Option::EII::DEFAULT; .)
 	(
 		"Is"
-		(. if (option.type_is != Option::EII::DEFAULT && option.type_is != Option::EII::Is) unwanted = true; .)
+		(. parsed = Option::EII::Is; .)
 	|
 		( identifier | "As" ) // "As" is not the same as "Is". This makes a better error message.
 		(.
 		if (Matches(L"EXTENDS")) {
-			if ( option.type_is != Option::EII::DEFAULT && option.type_is != Option::EII::Extends ) unwanted = true;
+			parsed = Option::EII::Extends;
 		} else if (Matches(L"INHERITS")) {
-			if ( option.type_is != Option::EII::DEFAULT && option.type_is != Option::EII::Inherits ) unwanted = true;
+			parsed = Option::EII::Inherits;
 		} else {
 			Err(L"Must be one of these: IS, EXTENDS, or INHERITS");
 		}
 		.)
 	)
 	(.
-	if (unwanted) {
-		std::wstring msg(L"Must use ");
+	if (parsed != Option::EII::DEFAULT
+	&&  option.type_is != Option::EII::DEFAULT
+	&&  option.type_is != parsed) {
+		const wchar_t* msg = nullptr;
 		switch (option.type_is) {
-			case Option::EII::Extends:  msg += L"EXTENDS"; break;
-			case Option::EII::Inherits: msg += L"INHERITS"; break;
-			case Option::EII::Is:       msg += L"IS"; break;
+			case Option::EII::Extends:  msg = L"Must use EXTENDS because of @OPTION TYPE EXTENDS"; break;
+			case Option::EII::Inherits: msg = L"Must use INHERITS because of @OPTION TYPE INHERITS"; break;
+			case Option::EII::Is:       msg = L"Must use IS because of @OPTION TYPE IS"; break;
 			default: errors->Exception(L"Unhandled case for `option.type_is`");
 		}
-		msg += L" because of @OPTION";
-		Err(msg.c_str());
+		if (msg) Err(msg);
 	} .)
 .
 /*J*/
@@ -2709,13 +2710,13 @@ NewBeginStatement (. ID(L"NewBeginStatement", STMT) .)
 	"End"
 	(
 		"New"
-		(. if (option.End_block == Option::ternary::no) SemErr(L"END cannot have  block type because of @OPTION"); .)
+		(. if (option.End_block == Option::ternary::no) SemErr(L"END cannot have  block type because of @OPTION END NO BLOCK"); .)
 	|
 		identifier
-		(. if (option.End_block == Option::ternary::no) SemErr(L"END cannot have  type name because of @OPTION"); .)
+		(. if (option.End_block == Option::ternary::no) SemErr(L"END cannot have  type name because of @OPTION END NO BLOCK"); .)
 		(. if (!type_name || !Matches(type_name)) SemErr(L"END type name must be the same as NEW type name"); .)
 	|
-		(. if (option.End_block == Option::ternary::yes) SemErr(L"END must have block type because of @OPTION"); .)
+		(. if (option.End_block == Option::ternary::yes) SemErr(L"END must have block type because of @OPTION END BLOCK"); .)
 	)
 	(. coco_string_delete(type_name); .)
 .
@@ -3171,8 +3172,8 @@ StringExpression<std::wstring &res> (. ID(L"String", EXPR) .)
 	.)
 	{ IF (la->kind == _string_constant || la->kind == _string_literal || la->kind == _slash || la->kind == _backslash)
 		[
-			( "/"  (. if (option.String_slash == Option::Slash::Back) SemErr(L"Must use backslash because of @OPTION"); .)
-			| "\\" (. if (option.String_slash == Option::Slash::Fore) SemErr(L"Must use slash because of @OPTION"); .)
+			( "/"  (. if (option.String_slash == Option::Slash::Back) Err(L"Must use backslash ('\\') because of @OPTION STRING BACKSLASH"); .)
+			| "\\" (. if (option.String_slash == Option::Slash::Fore) Err(L"Must use slash ('/') because of @OPTION STRING SLASH"); .)
 			)
 			(. res += std::filesystem::path::preferred_separator; .)
 		]
@@ -3592,10 +3593,10 @@ WhenStatement<bool isPreconditional, when_map &whens> (. ID(L"WhenStatement", ST
 		identifier
 	|
 		"Each"
-		(. if (option.When_Each_or_Else == Option::ternary::second) SemErr(L"Must use ELSE because of @OPTION"); .)
+		(. if (option.When_Each_or_Else == Option::ternary::second) SemErr(L"Must use ELSE because of @OPTION WHEN ELSE"); .)
 	|
 		"Else" // Equivalent to "Each".
-		(. if (option.When_Each_or_Else == Option::ternary::first) SemErr(L"Must use EACH because of @OPTION"); .)
+		(. if (option.When_Each_or_Else == Option::ternary::first) SemErr(L"Must use EACH because of @OPTION WHEN EACH"); .)
 	)
 	(.
 	int kind = t->kind;
@@ -3606,7 +3607,7 @@ WhenStatement<bool isPreconditional, when_map &whens> (. ID(L"WhenStatement", ST
 	switch ((whens[id] += 2)) {
 	case 2: // Label not in Exit When.
 		if (option.When_id && kind == _identifier) {
-			SemErr(L"WHEN label must be declared at EXIT WHEN because of @OPTION");
+			Err(L"WHEN label must be declared at EXIT WHEN because of @OPTION WHEN ID");
 		}
 		break;
 	case 3: // Label in Exit When and When.
