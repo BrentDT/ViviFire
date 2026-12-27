@@ -18,7 +18,6 @@
 #include <typeindex>
 #include <typeinfo>
 #include <vector>
-#include "Parser.h"
 
 /** Macros used by the parser.
   Usage:

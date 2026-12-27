@@ -10,6 +10,7 @@
  */
 
 #include "Modifier.h"
+#include "Parser.h"
 
 bool Modifiers::Add(Modif_t *pMod) {
 	if (pMod) {
