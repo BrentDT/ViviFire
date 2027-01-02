@@ -1,7 +1,7 @@
 /*
  * ViviFire Programming Language
  *
- * Copyright 2026 Brent D. Thorn
+ * Copyright 2027 Brent D. Thorn
  *
  * You can get the latest version at http://vivifire.me/.
  *
@@ -612,15 +612,16 @@ bool IsAssignmentOp() {
 	return false;
 }
 
-///bool IsCall() {
-///	// Disambiguate "("[args]")" from "("["Is"]("<"|"<="|">"|">="|"<>"|"=")")".
-///	if (la->kind == _left_paren) {
-///		int first = scanner->Peek()->kind;
-///		if (first == _Is || (first >= _less_than && first <= _equals)) return false;
-///		return true;
-///	}
-///	return false;
-///}
+bool IsBaseUnitType(int kind) {
+	switch (kind) {
+	case _Fixed64: case _Fixed128:
+	case _Real32: case _Real64: case _Real128:
+	case _Int8: case _Int16: case _Int32: case _Int64: case _Int128:
+	case _UInt8: case _UInt16: case _UInt32: case _UInt64: case _UInt128:
+		return true;
+	}
+	return false;
+}
 
 bool IsDateTime() {
 	// Check for integer literal and base-10.
@@ -1200,10 +1201,10 @@ BaseUnitStatement<Modifiers &mods> (. ID(L"BaseUnitStatement", STMT) .)
 	mods.Let(s_Deprecated);
 	mods.Check();
 	.)
-	"Unit" MandatoryIdent InUnitClause
+	"Unit" MandatoryIdent InUnitStatementClause
 	[
-		"=" [OptionalNewline]
-		Expression
+		AsTypeClause
+		(. if (!IsBaseUnitType(t->kind)) SemErr(L"Data type of BASE UNIT must be numeric"); .)
 	]
 	SyncNewline<s_name>
 .
@@ -2229,6 +2230,20 @@ InUnitClause (. ID(L"InUnitClause", STMT) .)
 =
 	"In" UnitOrSuffix<_Unit>
 .
+InUnitStatementClause (. ID(L"InUnitStatementClause", STMT) .)
+=
+	"In" UnitOrSuffix<_Unit>
+	(.
+	if (la->kind == _asterisk || la->kind == _slash || la->kind == _identifier) {
+		Err(L"Derived unit must be between parentheses ('( ... )')");
+		while (la->kind == _asterisk || la->kind == _slash || la->kind == _identifier) {
+			Get();
+			if (t->kind == _identifier && la->kind == _dot) {
+				QualifiedUnitName();
+			}
+		}
+	} .)
+.
 IsOrExtendsOrInherits
 =
 	(. Option::EII parsed = Option::EII::DEFAULT; .)
@@ -2993,6 +3008,11 @@ QualifiedName<std::wstring &qn, int limit> (. ID(L"QualifiedName", STMT) .)
 		(. if (limit == _identifier && t->kind != _identifier) SemErr(msg); .)
 	}
 .
+QualifiedUnitName (. ID(L"QualifiedUnitName", EXPR) .)
+=
+	"." MandatoryIdent
+	{ IF (la->kind == _dot) "." MandatoryIdent } // TBD: Units in a different namespace?
+.
 /*R*/
 RaiseStatement (. ID(L"RaiseStatement", STMT) .)
 =
@@ -3048,7 +3068,7 @@ ReturnStatement (. ID(L"ReturnStatement", STMT) .)
 ReturnTypeClause (. ID(L"ReturnTypeClause", STMT) .)
 =
 	( AsTypeClause
-	| InUnitClause
+	| InUnitStatementClause
 	)
 .
 /*S*/
@@ -3381,8 +3401,7 @@ TypeExpression (. ID(L"Type", EXPR) .)
 		"Is"
 		( SimpleNonCallExpression | "Object" )
 	|
-		"As"
-		( PrimitiveType | UserType )
+		AsTypeClause
 	|
 		InUnitClause
 	]
@@ -3490,7 +3509,7 @@ UnitOrSuffix<int which> (. ID(L"UnitOrSuffix", EXPR) .)
 		identifier
 		(.
 		// If possibly a type suffix.
-		if (wcschr(L"DdIiRrUu", t->val[0]) && wcschr(L"1368", t->val[1])) {
+		if (la->kind != _dot && wcschr(L"DdIiRrUu", t->val[0]) && wcschr(L"1368", t->val[1])) {
 			if (_Unit == which) {
 				Err(L"Bad unit name"); // Possibly only a placeholder.
 				return;
@@ -3525,8 +3544,7 @@ UnitOrSuffix<int which> (. ID(L"UnitOrSuffix", EXPR) .)
 				Err(L"Bad literal type suffix");
 			}
 		}
-		.)
-		(.
+
 		// If incorrectly typed logical operator.
 		// Eg: `If x = 0 AndThen ...`
 		// Related code in `LogicalExpression`.
@@ -3534,10 +3552,16 @@ UnitOrSuffix<int which> (. ID(L"UnitOrSuffix", EXPR) .)
 			Err((std::wstring(_And == which ? L"AND THEN" : L"OR ELSE") + L" must be two words").c_str());
 			ComparisonExpression(); // `SyncNewline` is possibly better.
 		} .)
+
+		// Qualified unit name, eg `length.m`.
+		[ IF (la->kind == _dot) QualifiedUnitName ]
 	|
 		"("
-		MandatoryIdent
-		{ [ "*" | "/" ] MandatoryIdent }
+		MandatoryIdent [ QualifiedUnitName ]
+		{
+			[ "*" | "/" ]
+			MandatoryIdent [ QualifiedUnitName ]
+		}
 		")"
 	)
 .
@@ -3554,27 +3578,11 @@ UnitStatement<Modifiers &mods> (. ID(L"UnitStatement", STMT) .)
 
 	UnitAlias { UnitAlias }
 	[
-		[ "(" MandatoryIdent InUnitClause ")" ]
+		[ "(" MandatoryIdent InUnitStatementClause ")" ]
 		"=" [OptionalNewline]
 		Expression // TODO: Constant expression.
 	]
 	SyncNewline<s_name>
-	[ IF (la->kind == _When)
-		(. context.push_back(_Unit); .)
-		"When" ComparisonClause
-		SyncNewline<s_name>
-		{ Statement }
-		{
-			"When" ComparisonClause
-			SyncNewline<s_name>
-			{ Statement }
-		}
-		(. context.pop_back(); .)
-		(. if (la->kind != _End) Err(line, col, L"UNIT without END"); .)
-		"End"
-		(. Optional(_Unit); .)
-		Newline
-	]
 .
 UserType (. ID(L"UserType", STMT) .)
 =
